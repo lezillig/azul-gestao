@@ -35,6 +35,12 @@ Regra: `centro_custo` tem uma linha por veículo (`V-<placa>`) e uma por contrat
 | `jornada_dia` | pessoa_id, data, horas_trabalhadas, horas_extras, intervalo_ok, excedeu_limite (Lei 13.103), observacao |
 | `ocorrencia_rh` | pessoa_id, data, tipo (falta/atraso/advertencia/elogio), descricao |
 | `beneficio` | pessoa_id, tipo (VT/VR/...), valor, vigencia |
+| `candidato` | cpf, nome, data_nasc, nome_mae, cargo_pretendido, origem, status (triagem/em_analise/aprovado/reprovado/contratado/desistiu), motivo_decisao, pessoa_id (preenchido ao contratar) |
+| `consulta_externa` | consulta a base externa sobre uma pessoa: candidato_id **ou** pessoa_id, cpf, fornecedor, tipo (kyc_rh/mandados_prisao/cnh_documento/cnh_pontuacao), **finalidade**, **base_legal**, solicitado_por, status, resumo (jsonb), bruto (jsonb), custo, consultado_em, **expurgar_em** |
+| `consulta_processo` | processos criminais de uma consulta: numero_cnj, area, esfera (estadual/federal/desconhecida), tribunal, uf, classe, **polo**, situacao, distribuicao |
+| `consulta_mandado` | mandados de prisao de uma consulta: numero, processo, especie, regime, pena_restante, orgao_judicial, expedicao, validade, situacao, link_pdf |
+
+Sobre `consulta_externa`: toda linha diz **por que** existiu (finalidade + base_legal + quem pediu) e **ate quando** o retorno bruto fica (`expurgar_em`). Consulta de antecedentes sem motivo registrado e sem prazo de descarte transforma o sistema num arquivo de antecedentes — ver `specs/09-verificacao-pessoas.md`. A esfera (estadual/federal) nao vem do fornecedor: e derivada do tribunal, e fica `desconhecida` quando nao da pra afirmar. O `polo` do processo e guardado porque figurar num processo criminal nao diz se a pessoa e re ou vitima.
 
 ## Schema `operacao`
 

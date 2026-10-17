@@ -56,3 +56,14 @@ reajustes:
 relatorio_semanal:
   cron: "0 7 * * 1"
   destinatarios: ["diretoria@azulmob.com.br"]
+
+verificacao_pessoas:
+  # Mandado de prisao em aberto para quem dirige ou acompanha passageiro.
+  # Escopo estreito de proposito — ver specs/09-verificacao-pessoas.md.
+  funcoes: ["motorista", "monitor"]
+  janela_reconsulta_dias: 180      # nao reconsultar a mesma pessoa antes disso
+  max_por_execucao: 60             # teto de custo por rodada
+  retencao_bruto_dias: 90          # depois disso o retorno bruto e expurgado
+  finalidade: "verificacao periodica de aptidao para conducao de passageiros"
+  base_legal: "obrigacao contratual e seguranca de terceiros transportados"
+  destinatarios: ["rh@azulmob.com.br"]

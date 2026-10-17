@@ -1,4 +1,6 @@
-.env
-__pycache__/
+
+# Python
 *.pyc
+.env
 .venv/
+__pycache__/

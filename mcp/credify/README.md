@@ -22,9 +22,28 @@ cadastro. O token JWT vale 24 h e o cliente renova sozinho, com 30 min de
 folga.
 
 ```bash
-pip install -r mcp/credify/requirements.txt
-python -m mcp.credify.servidor
+python -m venv .venv
+.venv/Scripts/python.exe -m pip install -r mcp/credify/requirements.txt
+
+# o conector e importado como `credify`, com mcp/ no sys.path — ver a nota abaixo
+.venv/Scripts/python.exe -c "import sys; sys.path.insert(0,'mcp'); from credify.servidor import servidor; servidor.run()"
+
+# testes das partes puras (nao gastam consulta)
+.venv/Scripts/python.exe -m tests.test_credify
 ```
+
+### Armadilha de nome: `mcp/` não é pacote Python
+
+O SDK oficial também se chama `mcp`. Se esta pasta virar pacote — bastaria um
+`__init__.py` dentro dela —, ela sombreia o SDK e **todo servidor quebra** com
+`No module named 'mcp.server'`. Aconteceu ao montar este conector.
+
+Por isso `mcp/` é só um diretório; cada conector é um pacote dentro dela
+(`credify/`), e quem importa põe `mcp/` no `sys.path`. Vale para todo conector
+novo.
+
+O SDK aqui é o **2.x**, em que `FastMCP` virou `MCPServer`
+(`from mcp.server.mcpserver import MCPServer`).
 
 ## Tools
 

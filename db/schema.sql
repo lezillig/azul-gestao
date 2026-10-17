@@ -220,6 +220,85 @@ CREATE TABLE pessoas.ocorrencia_rh (
   data date NOT NULL, tipo text NOT NULL, descricao text, criado_em timestamptz DEFAULT now()
 );
 
+
+-- ---------- verificacao de pessoas (candidato e motorista ativo) ----------
+-- Consulta a bases externas sobre uma PESSOA: processo judicial, mandado de
+-- prisao, sancao, PEP. Dado pessoal de terceiro, por isso cada linha guarda
+-- POR QUE foi consultada e QUANDO o bruto sera expurgado — sem isso o
+-- sistema vira um arquivo de antecedentes sem prazo nem motivo.
+
+CREATE TABLE pessoas.candidato (
+  id               bigserial PRIMARY KEY,
+  cpf              char(11) NOT NULL UNIQUE,
+  nome             text NOT NULL,
+  data_nasc        date,
+  nome_mae         text,                        -- confirma identidade: CPF sozinho ja trouxe homonimo
+  cargo_pretendido text NOT NULL,
+  telefone text, email text,
+  origem           text,                        -- indicacao | anuncio | banco_talentos
+  status           text NOT NULL DEFAULT 'triagem'
+    CHECK (status IN ('triagem','em_analise','aprovado','reprovado','contratado','desistiu')),
+  motivo_decisao   text,                        -- obrigatorio por processo quando reprovado
+  pessoa_id        bigint REFERENCES cadastro.pessoa(id),  -- preenchido ao contratar
+  ativo            boolean NOT NULL DEFAULT true,
+  criado_em        timestamptz NOT NULL DEFAULT now(),
+  atualizado_em    timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE pessoas.consulta_externa (
+  id             bigserial PRIMARY KEY,
+  -- Exatamente um alvo: candidato (triagem) ou pessoa (monitoramento).
+  candidato_id   bigint REFERENCES pessoas.candidato(id),
+  pessoa_id      bigint REFERENCES cadastro.pessoa(id),
+  cpf            char(11) NOT NULL,             -- como foi consultado, nao como esta hoje
+  fornecedor     text NOT NULL DEFAULT 'credify',
+  tipo           text NOT NULL
+    CHECK (tipo IN ('kyc_rh','mandados_prisao','cnh_documento','cnh_pontuacao')),
+  -- LGPD: a consulta tem de dizer de si mesma por que existiu.
+  finalidade     text NOT NULL,                 -- ex.: triagem vaga motorista escolar
+  base_legal     text NOT NULL,                 -- ex.: consentimento 12/03 / obrigacao contratual
+  solicitado_por text NOT NULL,                 -- usuario ou agente
+  status         text NOT NULL CHECK (status IN ('ok','sem_registro','erro')),
+  resumo         jsonb,                         -- contagens e flags que a tela usa
+  bruto          jsonb,                         -- resposta normalizada; expurgada no prazo
+  custo          numeric(14,2),
+  consultado_em  timestamptz NOT NULL DEFAULT now(),
+  expurgar_em    date NOT NULL,                 -- depois disto `bruto` vira NULL
+  expurgado_em   timestamptz,
+  CONSTRAINT alvo_unico CHECK ((candidato_id IS NOT NULL) <> (pessoa_id IS NOT NULL))
+);
+CREATE INDEX ON pessoas.consulta_externa (cpf, consultado_em DESC);
+CREATE INDEX ON pessoas.consulta_externa (expurgar_em) WHERE bruto IS NOT NULL;
+
+-- Processos criminais achados numa consulta. Separado do jsonb porque e o
+-- que se lista, filtra e discute numa analise — e o que precisa sumir junto
+-- no expurgo.
+CREATE TABLE pessoas.consulta_processo (
+  id           bigserial PRIMARY KEY,
+  consulta_id  bigint NOT NULL REFERENCES pessoas.consulta_externa(id) ON DELETE CASCADE,
+  numero_cnj   text,
+  area         text,
+  -- A Credify nao manda a esfera; derivamos do tribunal (TRF/JF = federal,
+  -- TJ = estadual) e marcamos 'desconhecida' quando nao da pra dizer.
+  esfera       text CHECK (esfera IN ('estadual','federal','desconhecida')),
+  tribunal     text, uf char(2), classe text,
+  polo         text,                            -- ativo/passivo: reu nao e o mesmo que vitima
+  situacao     text, distribuicao date
+);
+CREATE INDEX ON pessoas.consulta_processo (consulta_id);
+
+-- Mandado de prisao em aberto. Tabela propria porque e fato objetivo e de
+-- consequencia imediata, diferente de "responde a processo".
+CREATE TABLE pessoas.consulta_mandado (
+  id              bigserial PRIMARY KEY,
+  consulta_id     bigint NOT NULL REFERENCES pessoas.consulta_externa(id) ON DELETE CASCADE,
+  numero_mandado  text, numero_processo text,
+  especie_prisao  text, regime text, pena_restante text,
+  orgao_judicial  text, expedicao timestamptz, validade date,
+  recaptura       text, situacao text, link_pdf text
+);
+CREATE INDEX ON pessoas.consulta_mandado (consulta_id);
+
 -- =====================================================================
 -- OPERACAO
 -- =====================================================================

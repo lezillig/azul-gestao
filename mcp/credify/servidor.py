@@ -19,12 +19,19 @@ from __future__ import annotations
 import re
 from typing import Any
 
-from mcp.server.fastmcp import FastMCP
+from mcp.server.mcpserver import MCPServer
 
 from .cliente import CredifyError, CredifyNaoEncontrado, cliente, registros_do_bloco
 from .consultas import CATALOGO, Consulta
 
-servidor = FastMCP("credify")
+servidor = MCPServer(
+    "credify",
+    instructions=(
+        "Habilitacao (CNH) e verificacao de pessoa na Credify. So leitura. "
+        "As tools de pessoa puxam dado pessoal de terceiro: so chamar com "
+        "base legal registrada — ver specs/09-verificacao-pessoas.md."
+    ),
+)
 
 
 def _so_digitos(valor: str) -> str:
