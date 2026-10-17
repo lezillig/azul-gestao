@@ -7,7 +7,7 @@ Convenções: `snake_case` sem acento; PK `id bigserial` + chave natural `unique
 | Tabela | Chave natural | Campos principais |
 |---|---|---|
 | `veiculo` | `placa` | renavam, chassi, tipo (van/micro/onibus), marca, modelo, ano_fab, ano_mod, capacidade, categoria_uso (fretamento/escolar/cargas), status (ativo/manutencao/vendido), data_compra, valor_compra, fornecedor_id, data_venda, valor_venda |
-| `pessoa` | `cpf` | nome, data_nasc, cargo (motorista/monitor/mecanico/adm), data_admissao, data_desligamento, matricula_ponto, telefone, email |
+| `pessoa` | `cpf` | nome, data_nasc, cargo (motorista/monitor/mecanico/adm/gestor), **cargo_folha** (descricao crua da folha, ex. "MOTORISTA DE VAN ESCOLAR" — o cargo normalizado perde a distincao que diz quem pode dirigir o que), data_admissao, data_desligamento, **empregador** (164 Azul / 165 MCZ), matricula_ponto (unica POR EMPREGADOR — a matricula se repete entre as duas empresas do grupo), telefone, email |
 | `cliente` | `cnpj` | razao_social, nome_fantasia, tipo (privado/publico), contato, id_omie |
 | `fornecedor` | `cnpj` | razao_social, categoria (combustivel/pecas/seguro/financiamento/...), id_omie |
 | `contrato` | `numero_contrato` | cliente_id, tipo (fretamento_continuo/escolar/eventual/locacao), segmento, inicio, fim, valor_mensal, indice_reajuste, data_base_reajuste, sla (jsonb), status, origem (licitacao/privado), licitacao_id |

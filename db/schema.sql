@@ -66,13 +66,23 @@ CREATE TABLE cadastro.pessoa (
   nome            text NOT NULL,
   data_nasc       date,
   cargo           text NOT NULL,              -- motorista | monitor | mecanico | adm | gestor
+  cargo_folha     text,                       -- descricao crua da folha: "MOTORISTA DE VAN ESCOLAR"
   data_admissao   date, data_desligamento date,
-  matricula_ponto text UNIQUE,
+  -- O grupo tem duas empresas (164 Azul, 165 MCZ) e a matricula se REPETE
+  -- entre elas — a 40 existe nas duas. Por isso a matricula e unica por
+  -- empregador, nao no grupo: UNIQUE global rejeitava a importacao da
+  -- segunda folha.
+  empregador      text,                       -- 164 Azul | 165 MCZ
+  matricula_ponto text,
   telefone text, email text,
   ativo           boolean NOT NULL DEFAULT true,
   criado_em       timestamptz NOT NULL DEFAULT now(),
   atualizado_em   timestamptz NOT NULL DEFAULT now()
 );
+
+CREATE UNIQUE INDEX pessoa_matricula_por_empregador
+    ON cadastro.pessoa (empregador, matricula_ponto)
+ WHERE matricula_ponto IS NOT NULL;
 
 CREATE TABLE cadastro.contrato (
   id                 bigserial PRIMARY KEY,
