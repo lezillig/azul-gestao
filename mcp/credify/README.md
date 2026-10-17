@@ -1,0 +1,103 @@
+# Conexão Credify (MCP)
+
+Primeira integração da camada `mcp/`. Expõe consultas de **habilitação (CNH)**
+e de **verificação de pessoa** para a API, os agentes e o Claude em conversa —
+ADR-003: ninguém chama a Credify direto.
+
+Só leitura. Nenhuma tool decide nada: devolvem dado normalizado para as regras
+julgarem (ADR-004).
+
+## Configuração
+
+```bash
+# .env (nunca commitado — regra de ouro 6)
+CREDIFY_CLIENT_ID=46690
+CREDIFY_CLIENT_SECRET=<a senha criada em app.credify.com.br>
+CREDIFY_BASE_URL=https://api.credify.com.br   # opcional
+CREDIFY_TIMEOUT_S=60                           # opcional
+```
+
+O `ClientSecret` é a senha que se cria pelo link enviado no e-mail de
+cadastro. O token JWT vale 24 h e o cliente renova sozinho, com 30 min de
+folga.
+
+```bash
+pip install -r mcp/credify/requirements.txt
+python -m mcp.credify.servidor
+```
+
+## Tools
+
+| Tool | Entrega | Cobertura |
+|---|---|---|
+| `cnh_consultar` | número, categoria, validade, UF, primeira habilitação, situação/restrições | não declarada — **testar com CPF de SP** |
+| `cnh_pontuacao` | pontos 12 meses, bloqueios, exames, cursos | **só PR, RS, MG, GO e DF** |
+| `pessoa_verificar` | processos (com contagem criminal por esfera), sanções, PEP, mídia | nacional, via tribunais |
+| `pessoa_mandados_prisao` | mandados em aberto, com órgão, processo, regime e PDF | não declarada |
+| `catalogo_consultas` | o que dá para consultar, com ressalvas | — |
+
+## Duas limitações que mudam o projeto
+
+### 1. Pontuação de CNH não cobre São Paulo
+
+A documentação da Credify lista **PR, RS, MG, GO e DF** para `cnhpontuacao`.
+A frota é de São Paulo, então essa consulta não serve para a maioria dos
+motoristas. `cnh_pontuacao` recusa antes de gastar a chamada quando recebe
+uma UF fora da lista.
+
+Para **validade e situação** da CNH, `cnh_consultar` (`/cnhdocumento`) não
+declara restrição de UF — mas também não declara cobertura. Confirmar com um
+CPF real de SP antes de montar o agente de vencimentos em cima dela.
+
+Para **pontuação em SP**, as alternativas são o DETRAN-SP via Prodesp
+(oficial, exige convênio sob a Portaria Normativa DETRAN-SP nº 40/2025) ou um
+agregador que cubra SP.
+
+### 2. Pesquisa processual não é certidão de antecedentes
+
+`pessoa_verificar` e `pessoa_mandados_prisao` consultam **bases processuais e
+judiciais agregadas**. Isso é diferente de:
+
+- **Certidão de Antecedentes Criminais da Polícia Federal** — documento
+  oficial, nacional;
+- **Atestado de Antecedentes da Polícia Civil** — documento oficial, estadual
+  (em SP, pela SSP-SP).
+
+A documentação pública da Credify **não traz endpoint para nenhum dos dois**
+(verificado no índice oficial em 16/10/2026). Se a Credify ofereceu esses
+produtos comercialmente, peça a documentação: pode ser produto habilitado na
+conta que não aparece no índice público, e aí entra aqui como mais duas tools.
+
+Enquanto isso: a pesquisa processual serve para **priorizar a análise**, não
+como prova. Para documento formal, continua valendo pedir a certidão ao
+candidato ou contratar um fornecedor que a emita.
+
+## Antes de consultar uma pessoa
+
+As tools de pessoa puxam processo judicial, sanção e PEP de um CPF. Três
+cuidados que são do processo, não do código:
+
+1. **Base legal (LGPD).** Consulta de antecedentes de candidato precisa de
+   finalidade registrada e proporcional à vaga. Guardar o consentimento e o
+   motivo junto do resultado, não só o resultado.
+2. **Proporcionalidade à função.** A jurisprudência trabalhista admite
+   antecedentes criminais para atividades específicas — entre elas motorista
+   de transporte de passageiros, que é o caso aqui. Para funções
+   administrativas, a mesma consulta é indefensável.
+3. **Necessidade (art. 6º, III).** `background_check_pf` traz score de
+   crédito, PEFIN e protestos, que não têm relação com dirigir. Por isso a
+   tool exposta é a `pessoa_verificar` (KYC RH), mais enxuta.
+
+Processo judicial **não é condenação**: figurar como parte não diz em que
+polo, nem o desfecho. Qualquer regra que transforme "tem processo criminal"
+em "reprovado" vai reprovar vítima e testemunha junto.
+
+## Pendências desta conexão
+
+- [ ] Confirmar se `/cnhdocumento` cobre SP (um CPF real resolve)
+- [ ] Confirmar o significado de `IdConsulta` — a doc se contradiz; ver a nota
+      em `consultas.py`
+- [ ] Obter a documentação de Antecedentes Criminais (Polícia Civil e Federal),
+      se existir na conta
+- [ ] Definir onde o resultado é gravado (tabelas em `compliance`/`pessoas`) e
+      por quanto tempo fica retido
