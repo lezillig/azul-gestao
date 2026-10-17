@@ -130,6 +130,8 @@ def ler(caminho: Path) -> list[dict[str, Any]]:
                 "email": texto(linha[COL["email"]]),
                 "empregador": texto(linha[COL["empresa"]]),
                 "centro_custo_folha": texto(linha[COL["centro_custo"]]),
+                "servico_folha": texto(linha[COL["servico"]]),
+                "departamento_folha": texto(linha[COL["departamento"]]),
                 "sindicato_folha": texto(linha[COL["sindicato"]]),
                 "departamento": texto(linha[COL["departamento"]]),
             }
@@ -188,6 +190,7 @@ def main(argumentos: list[str]) -> int:
         dados = {k: p[k] for k in (
             "cpf", "nome", "data_nasc", "cargo", "cargo_folha", "data_admissao",
             "data_desligamento", "matricula_ponto", "telefone", "email", "empregador",
+            "centro_custo_folha", "servico_folha", "sindicato_folha", "departamento_folha",
         )}
         if existente:
             db.execute(
@@ -198,6 +201,8 @@ def main(argumentos: list[str]) -> int:
                        data_desligamento = %(data_desligamento)s,
                        matricula_ponto = %(matricula_ponto)s, empregador = %(empregador)s,
                        telefone = %(telefone)s, email = %(email)s,
+                       centro_custo_folha = %(centro_custo_folha)s, servico_folha = %(servico_folha)s,
+                       sindicato_folha = %(sindicato_folha)s, departamento_folha = %(departamento_folha)s,
                        ativo = (%(data_desligamento)s::date IS NULL)
                  WHERE cpf = %(cpf)s
                 """,
@@ -209,10 +214,12 @@ def main(argumentos: list[str]) -> int:
                 """
                 INSERT INTO cadastro.pessoa
                        (cpf, nome, data_nasc, cargo, cargo_folha, data_admissao,
-                        data_desligamento, matricula_ponto, empregador, telefone, email, ativo)
+                        data_desligamento, matricula_ponto, empregador, telefone, email, ativo,
+                        centro_custo_folha, servico_folha, sindicato_folha, departamento_folha)
                 VALUES (%(cpf)s, %(nome)s, %(data_nasc)s, %(cargo)s, %(cargo_folha)s,
                         %(data_admissao)s, %(data_desligamento)s, %(matricula_ponto)s,
-                        %(empregador)s, %(telefone)s, %(email)s, (%(data_desligamento)s::date IS NULL))
+                        %(empregador)s, %(telefone)s, %(email)s, (%(data_desligamento)s::date IS NULL),
+                        %(centro_custo_folha)s, %(servico_folha)s, %(sindicato_folha)s, %(departamento_folha)s)
                 """,
                 dados,
             )

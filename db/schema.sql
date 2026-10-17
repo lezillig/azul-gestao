@@ -67,6 +67,14 @@ CREATE TABLE cadastro.pessoa (
   data_nasc       date,
   cargo           text NOT NULL,              -- motorista | monitor | mecanico | adm | gestor
   cargo_folha     text,                       -- descricao crua da folha: "MOTORISTA DE VAN ESCOLAR"
+  -- Lotacao como a folha informa. Texto cru de proposito: e por aqui que
+  -- se escolhe o escopo de uma consulta ("so o ESCOLAR - SUL 01") antes
+  -- de existir contrato cadastrado. Quando cadastro.contrato estiver
+  -- preenchido, estes campos viram a ponte pra ligar pessoa a contrato.
+  centro_custo_folha text,                    -- "ESCOLAR - SUL 01"
+  servico_folha      text,                    -- "SAO PAULO SECRETARIA DA EDUCACAO"
+  sindicato_folha    text,
+  departamento_folha text,                    -- "OPERACIONAL"
   data_admissao   date, data_desligamento date,
   -- O grupo tem duas empresas (164 Azul, 165 MCZ) e a matricula se REPETE
   -- entre elas — a 40 existe nas duas. Por isso a matricula e unica por
