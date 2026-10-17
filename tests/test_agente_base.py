@@ -195,7 +195,10 @@ from agents.base import Banco  # noqa: E402
 
 serializado = Banco._serializar({"a": {"x": 1}, "b": [1, 2], "c": "texto", "d": 5})
 checa("dict vira json", serializado["a"], '{"x": 1}')
-checa("lista vira json", serializado["b"], "[1, 2]")
+# Lista NAO vira json: auditoria.alerta.destinatarios e text[], e o psycopg
+# mapeia list para array nativo. Converter aqui quebrava o alerta de falha
+# do agente — achado rodando contra o banco de verdade.
+checa("lista continua lista", serializado["b"], [1, 2])
 checa("texto fica texto", serializado["c"], "texto")
 checa("numero fica numero", serializado["d"], 5)
 

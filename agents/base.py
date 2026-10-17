@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import json
 import os
+import sys
 import traceback
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
@@ -91,9 +92,18 @@ class Banco:
 
     @staticmethod
     def _serializar(params: dict[str, Any]) -> dict[str, Any]:
-        """dict/list viram JSON — as colunas jsonb nao aceitam dict do Python."""
+        """
+        dict vira JSON — coluna jsonb nao aceita dict do Python.
+
+        LISTA NAO. O psycopg mapeia list para array nativo, e e disso que
+        `auditoria.alerta.destinatarios text[]` precisa. Converter lista em
+        JSON aqui quebrava justamente o alerta de falha do agente, e o
+        except silencioso de _avisar_admin escondia o erro: o agente
+        reportava erro parcial e ninguem era avisado. Achado rodando contra
+        o banco de verdade — o dublê aceitava qualquer coisa.
+        """
         return {
-            k: (json.dumps(v, ensure_ascii=False, default=str) if isinstance(v, (dict, list)) else v)
+            k: (json.dumps(v, ensure_ascii=False, default=str) if isinstance(v, dict) else v)
             for k, v in params.items()
         }
 
@@ -404,4 +414,11 @@ class AgenteBase:
             )
             self.db.commit()
         except Exception:
+            # Nao relanca: o aviso ao admin nao pode derrubar o agente. Mas
+            # tambem nao some em silencio — falhar justamente ao avisar que
+            # algo falhou e o pior lugar pra engolir erro.
             self.db.rollback()
+            print(
+                f"[{self.nome}] FALHA AO AVISAR O ADMIN:\n{traceback.format_exc(limit=4)}",
+                file=sys.stderr,
+            )
