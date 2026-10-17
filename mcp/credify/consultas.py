@@ -7,15 +7,16 @@ paga e cada uma puxa dado pessoal de terceiro. Ter a lista declarada, com
 cobertura e ressalva ao lado, e o que permite olhar e saber o que o sistema
 pode gastar e o que ele pode saber sobre alguem.
 
-SOBRE `IdConsulta`: a documentacao da Credify se contradiz. Em /kycrh ele e
-descrito como "identificador da consulta gerado pelo cliente" (correlacao),
-enquanto em /cnhdocumento e /cnhpontuacao aparece so como "Exemplo: 482" e
-"Exemplo: 529", o que sugere codigo de produto. Aqui ele e tratado como
-IDENTIFICADOR NOSSO, que e a unica leitura compativel com as duas: mandamos
-um valor rastreavel e a Credify o devolve em CONSULTA.IDCONSULTA, o que da
-pra casar requisicao com resposta no log. Se a primeira chamada real mostrar
-que o campo seleciona o produto, trocar aqui — por isso os exemplos da doc
-estao registrados em `id_exemplo_doc`.
+SOBRE `IdConsulta`: e o CODIGO DO PRODUTO, fixo por endpoint — resolvido na
+primeira chamada real (17/10/2026). A documentacao de /kycrh o descreve como
+"identificador da consulta gerado pelo cliente", e foi assim que esta
+integracao comecou; a API recusou com HTTP 400 e
+
+    "O IdConsulta nao e valido para este EndPoint"
+
+Ou seja: os "Exemplo: 482" e "Exemplo: 529" da doc nao eram exemplos de
+formato, eram os valores. Consulta sem o codigo conhecido nao e disparada —
+melhor recusar do que gastar uma chamada que a API vai rejeitar.
 """
 
 from __future__ import annotations
@@ -28,9 +29,9 @@ class Consulta:
     nome: str
     caminho: str
     entrega: str
-    # Exemplo que a documentacao traz pra este endpoint. Guardado so como
-    # evidencia do que a doc dizia, nao usado como valor.
-    id_exemplo_doc: str | None = None
+    # Codigo do produto na Credify, exigido pela API. None = ainda nao
+    # confirmado; a tool recusa em vez de chutar e gastar a chamada.
+    id_consulta: str | None = None
     # Vazio = a documentacao nao declara restricao de UF. Nao confundir com
     # "cobre tudo": onde ela nao declara, nao sabemos.
     ufs: tuple[str, ...] = ()
@@ -50,21 +51,22 @@ class Consulta:
 CNH_DOCUMENTO = Consulta(
     nome="cnh_documento",
     caminho="cnhdocumento",
-    id_exemplo_doc="482",
+    id_consulta="482",
     entrega=(
         "numero da CNH, categoria atual, validade, UF de habilitacao, "
         "primeira habilitacao, RENACH e situacao/restricoes"
     ),
     observacao=(
-        "Nao traz pontuacao. A documentacao nao declara cobertura por UF — "
-        "confirmar com CPF real de SP antes de depender dela."
+        "Nao traz pontuacao, mas COBRE SP — confirmado em 17/10/2026 com CPF "
+        "real: voltou nome, CNH, categoria, validade e UF=SP. E a base boa "
+        "para o controle de vencimento de CNH da frota (spec 02)."
     ),
 )
 
 CNH_PONTUACAO = Consulta(
     nome="cnh_pontuacao",
     caminho="cnhpontuacao",
-    id_exemplo_doc="529",
+    id_consulta="529",
     entrega=(
         "tudo da CNH mais exames, cursos, bloqueios, historico de pontuacao "
         "e pontos dos ultimos 12 meses"
@@ -82,7 +84,7 @@ CNH_PONTUACAO = Consulta(
 KYC_RH = Consulta(
     nome="kyc_rh",
     caminho="kycrh",
-    id_exemplo_doc="599",
+    id_consulta="599",
     entrega=(
         "dados cadastrais, enderecos, vinculos, participacao societaria, "
         "relatorio juridico com contagem de processos por area (inclui criminal) "
@@ -116,6 +118,7 @@ BACKGROUND_CHECK_PF = Consulta(
 MANDADOS_PRISAO = Consulta(
     nome="mandados_prisao",
     caminho="mandadosprisao",
+    id_consulta="609",
     entrega="mandados de prisao em aberto vinculados ao CPF",
     sensivel=True,
     observacao="Complementa a pesquisa processual com o que esta em aberto.",

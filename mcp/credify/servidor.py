@@ -57,10 +57,16 @@ def _validar_cpf(cpf: str) -> str:
 
 def _executar(consulta: Consulta, cpf: str, extras: dict[str, Any] | None = None) -> dict[str, Any]:
     cpf_limpo = _validar_cpf(cpf)
+    if not consulta.id_consulta:
+        # Codigo do produto desconhecido: a API responderia 400 "O IdConsulta
+        # nao e valido para este EndPoint". Recusar aqui poupa a chamada e diz
+        # o que falta, em vez de devolver um erro do fornecedor.
+        raise ValueError(
+            f"consulta '{consulta.nome}' sem IdConsulta confirmado — "
+            "pedir o codigo do produto a Credify antes de habilitar."
+        )
     parametros: dict[str, Any] = {
-        # Identificador nosso, pra casar requisicao e resposta no log — ver a
-        # nota sobre IdConsulta em consultas.py.
-        "IdConsulta": f"{consulta.nome}:{cpf_limpo[-4:]}",
+        "IdConsulta": consulta.id_consulta,
         "CpfCnpj": cpf_limpo,
         "TipoPessoa": "F",
     }

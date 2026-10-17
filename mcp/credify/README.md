@@ -62,7 +62,7 @@ O SDK aqui é o **2.x**, em que `FastMCP` virou `MCPServer`
 
 | Tool | Entrega | Cobertura |
 |---|---|---|
-| `cnh_consultar` | número, categoria, validade, UF, primeira habilitação, situação/restrições | não declarada — **testar com CPF de SP** |
+| `cnh_consultar` | número, categoria, validade, UF, primeira habilitação, situação/restrições | **cobre SP** (confirmado 17/10/2026) |
 | `cnh_pontuacao` | pontos 12 meses, bloqueios, exames, cursos | **só PR, RS, MG, GO e DF** |
 | `pessoa_verificar` | processos (com contagem criminal por esfera), sanções, PEP, mídia | nacional, via tribunais |
 | `pessoa_mandados_prisao` | mandados em aberto, com órgão, processo, regime e PDF | não declarada |
@@ -126,9 +126,10 @@ em "reprovado" vai reprovar vítima e testemunha junto.
 
 ## Pendências desta conexão
 
-- [ ] Confirmar se `/cnhdocumento` cobre SP (um CPF real resolve)
-- [ ] Confirmar o significado de `IdConsulta` — a doc se contradiz; ver a nota
-      em `consultas.py`
+- [x] ~~Confirmar se `/cnhdocumento` cobre SP~~ — cobre, testado com CPF real
+- [x] ~~Confirmar o significado de `IdConsulta`~~ — e o codigo do produto, fixo
+      por endpoint (482, 529, 599, 609); a doc de /kycrh engana ao chama-lo de
+      "identificador gerado pelo cliente"
 - [ ] Obter a documentação de Antecedentes Criminais (Polícia Civil e Federal),
       se existir na conta
 - [ ] Definir onde o resultado é gravado (tabelas em `compliance`/`pessoas`) e
