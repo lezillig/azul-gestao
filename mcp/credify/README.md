@@ -21,16 +21,29 @@ O `ClientSecret` é a senha que se cria pelo link enviado no e-mail de
 cadastro. O token JWT vale 24 h e o cliente renova sozinho, com 30 min de
 folga.
 
-```bash
+Comandos no **PowerShell**, a partir da raiz do projeto. Não use a forma
+`VAR=valor comando`, que é do bash e falha aqui com *"não é reconhecido como
+nome de cmdlet"*.
+
+```powershell
 python -m venv .venv
-.venv/Scripts/python.exe -m pip install -r mcp/credify/requirements.txt
+.venv\Scripts\python.exe -m pip install -r mcp\credify\requirements.txt
 
-# o conector e importado como `credify`, com mcp/ no sys.path — ver a nota abaixo
-.venv/Scripts/python.exe -c "import sys; sys.path.insert(0,'mcp'); from credify.servidor import servidor; servidor.run()"
+# a credencial está certa?  (só autentica, não gasta consulta)
+.venv\Scripts\python.exe mcp\credify\diagnostico.py
 
-# testes das partes puras (nao gastam consulta)
-.venv/Scripts/python.exe -m tests.test_credify
+# consulta de verdade — GASTA uma consulta paga
+.venv\Scripts\python.exe mcp\credify\diagnostico.py --cpf 00000000000
+
+# servidor MCP
+.venv\Scripts\python.exe -c "import sys; sys.path.insert(0,'mcp'); from credify.servidor import servidor; servidor.run()"
+
+# testes das partes puras (não gastam consulta)
+.venv\Scripts\python.exe -m tests.test_credify
 ```
+
+Os scripts põem `mcp/` no caminho de busca sozinhos — não é preciso definir
+`PYTHONPATH`.
 
 ### Armadilha de nome: `mcp/` não é pacote Python
 
