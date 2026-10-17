@@ -26,10 +26,11 @@ from typing import Iterable, Type
 from zoneinfo import ZoneInfo
 
 from agents.base import AgenteBase
+from agents.vencimentos import AgenteVencimentos
 from agents.verificacao_pessoas import AgenteVerificacaoPessoas
 
 # Todo agente novo entra aqui. Sem isso, ele nao roda.
-AGENTES: tuple[Type[AgenteBase], ...] = (AgenteVerificacaoPessoas,)
+AGENTES: tuple[Type[AgenteBase], ...] = (AgenteVencimentos, AgenteVerificacaoPessoas)
 
 
 def _fuso() -> ZoneInfo:
